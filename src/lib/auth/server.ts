@@ -4,8 +4,10 @@ import type { DecodedIdToken } from "firebase-admin/auth";
 import { getAdminAuth } from "@/lib/firebase-admin";
 import { SESSION_COOKIE_NAME } from "./constants";
 
+// Represents the authenticated user session.
 export type SessionUser = DecodedIdToken & { admin?: boolean };
 
+// Verifies the session cookie and returns the decoded token if valid.
 export const verifySessionCookie = async (
   sessionCookie: string
 ): Promise<SessionUser | null> => {
@@ -16,6 +18,7 @@ export const verifySessionCookie = async (
   }
 };
 
+// Retrieves the session cookie from the request.
 export const getSessionCookie = async (): Promise<string | undefined> => {
   const store = await cookies();
   return store.get(SESSION_COOKIE_NAME)?.value;
@@ -43,9 +46,11 @@ const getBearerToken = (request?: Request): string | null => {
   return match ? match[1] : null;
 };
 
+// Ensures that the request is made by an authenticated user.
 export const requireAuthenticatedUser = async (
   request?: Request
 ): Promise<SessionUser> => {
+  // First, try to get the token from the Authorization header.
   const auth = getAdminAuth();
   const bearer = getBearerToken(request);
   if (bearer) {

@@ -13,6 +13,11 @@ interface SongCardProps {
 export default function SongCard({ song }: SongCardProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const beatText = beatDisplayText(song.Beat);
+  const secondaryLine =
+    (song.Singer && song.Singer.trim()) ||
+    (song.hasidut && song.hasidut.trim()) ||
+    (song.Composer && song.Composer.trim()) ||
+    "";
 
   return (
     <>
@@ -58,9 +63,9 @@ export default function SongCard({ song }: SongCardProps) {
             <div className="font-semibold text-lg md:text-xl text-gray-50" dir="rtl">
               {song.title}
             </div>
-            {song.Singer ? (
+            {secondaryLine ? (
               <div className="text-sm md:text-base text-amber-200 font-semibold" dir="rtl">
-                {song.Singer}
+                {secondaryLine}
               </div>
             ) : null}
           </div>

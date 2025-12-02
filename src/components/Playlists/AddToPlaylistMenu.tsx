@@ -72,12 +72,19 @@ export default function AddToPlaylistMenu({
         }}
         aria-label="Add to playlist menu"
       >
-        ⋮
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          className="h-5 w-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.75}
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14m7-7H5" />
+        </svg>
       </button>
       {open && (
         <div
-          // ⚠️ FIX: Changed 'right-0' to 'left-0' and added mobile-friendly max-width.
-          // max-w-[calc(100vw-32px)] ensures it doesn't overflow the viewport on small screens.
           className="absolute left-0 mt-2 w-64 z-30 max-w-[calc(100vw-32px)] rounded-xl border border-gray-800 bg-gray-950 p-4 shadow-xl"
           onClick={(e) => e.stopPropagation()}
         >

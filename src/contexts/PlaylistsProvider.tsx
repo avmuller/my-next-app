@@ -106,13 +106,24 @@ export function PlaylistsProvider({ children }: { children: React.ReactNode }) {
 
   const createPlaylist = async (name: string) => {
     requireAuth();
+    setError(null);
     const headers = await getAuthHeaders();
-    await fetchJSON("/api/playlists", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ name }),
-    });
-    await load();
+    try {
+      await fetchJSON("/api/playlists", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ name }),
+      });
+      await load();
+    } catch (err) {
+      console.error("Create playlist failed:", err);
+      if (err instanceof Error && err.message === "Unauthorized Access") {
+        setError("Please log in to manage playlists.");
+      } else {
+        setError("Unable to create playlist.");
+      }
+      throw err;
+    }
   };
 
   const addSong = async (playlistId: string, songId: string) => {

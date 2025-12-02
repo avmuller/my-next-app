@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, use } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import SongCard from "@/components/SongCard";
 import type { Song } from "@/types/song";
@@ -28,9 +28,30 @@ export default function PlaylistDetailPage() {
     const load = async () => {
       try {
         setLoading(true);
-        const response = await fetch(`/api/playlists/${playlistId}`);
+        const response = await fetch(`/api/playlists/${playlistId}`, {
+          credentials: "include",
+        });
         if (!response.ok) {
-          throw new Error(await response.text());
+          if (response.status === 401) {
+            setError("Please log in to view this playlist.");
+            setPlaylist(null);
+            setSongs([]);
+            return;
+          }
+          if (response.status === 403) {
+            setError("You do not have access to this playlist.");
+            setPlaylist(null);
+            setSongs([]);
+            return;
+          }
+          if (response.status === 404) {
+            setError("Playlist not found.");
+            setPlaylist(null);
+            setSongs([]);
+            return;
+          }
+          const message = await response.text();
+          throw new Error(message || "Unable to load playlist.");
         }
         const data: PlaylistResponse = await response.json();
         setPlaylist(data.playlist);

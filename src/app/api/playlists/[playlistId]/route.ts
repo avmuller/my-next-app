@@ -15,6 +15,14 @@ import type { Song } from "@/types/song";
 const playlistDoc = (id: string) => doc(db, "playlists", id);
 const songsCollection = collection(db, "songs");
 
+class HttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
 // Helper that splits the song ID list to Firestore-friendly chunks and fetches each chunk in parallel.
 const fetchSongsByIds = async (ids: string[]): Promise<Song[]> => {
   if (ids.length === 0) return [];
@@ -40,32 +48,58 @@ const fetchSongsByIds = async (ids: string[]): Promise<Song[]> => {
     .filter((song): song is Song => Boolean(song));
 };
 
+const handleApiError = (error: unknown) => {
+  console.error("Playlist detail API error:", error);
+  if (error instanceof HttpError) {
+    return NextResponse.json({ error: error.message }, { status: error.status });
+  }
+  if (error instanceof Error) {
+    if (error.message === "Unauthorized") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (error.message === "Forbidden") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    if (error.message === "Playlist not found.") {
+      return NextResponse.json({ error: "Playlist not found." }, { status: 404 });
+    }
+  }
+  return NextResponse.json(
+    { error: "Internal server error." },
+    { status: 500 }
+  );
+};
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ playlistId: string }> }
 ) {
-  const user = await requireAuthenticatedUser(request);
-  const { playlistId } = await params;
-  const playlistSnap = await getDoc(playlistDoc(playlistId));
-  if (!playlistSnap.exists()) {
-    return NextResponse.json({ error: "Playlist not found." }, { status: 404 });
-  }
-  const playlistData = playlistSnap.data();
-  if (playlistData.ownerUid !== user.uid) {
-    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
-  }
+  try {
+    const user = await requireAuthenticatedUser(request);
+    const { playlistId } = await params;
+    const playlistSnap = await getDoc(playlistDoc(playlistId));
+    if (!playlistSnap.exists()) {
+      throw new HttpError(404, "Playlist not found.");
+    }
+    const playlistData = playlistSnap.data();
+    if (playlistData.ownerUid !== user.uid) {
+      throw new HttpError(403, "Forbidden");
+    }
 
-  const songIds: string[] = Array.isArray(playlistData.songIds)
-    ? playlistData.songIds
-    : [];
-  const songs = await fetchSongsByIds(songIds);
+    const songIds: string[] = Array.isArray(playlistData.songIds)
+      ? playlistData.songIds
+      : [];
+    const songs = await fetchSongsByIds(songIds);
 
-  return NextResponse.json({
-    playlist: {
-      id: playlistId,
-      name: playlistData.name || "Untitled playlist",
-      songIds,
-    },
-    songs,
-  });
+    return NextResponse.json({
+      playlist: {
+        id: playlistId,
+        name: (playlistData.name as string) || "Untitled playlist",
+        songIds,
+      },
+      songs,
+    });
+  } catch (error) {
+    return handleApiError(error);
+  }
 }

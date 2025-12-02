@@ -3,7 +3,6 @@ import { getAdminInitialData, fetchSongForEditAction } from "./actions";
 import AdminUIWrapper from "@/components/Admin/AdminUIWrapper";
 import type { SongForm as SongFormType } from "@/types/song";
 import { redirect } from "next/navigation";
-import React from "react";
 import { getCurrentUser } from "@/lib/auth/server";
 import { ADMIN_DASHBOARD_PATH } from "@/lib/auth/constants";
 
